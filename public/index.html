@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="与黄、蓝、绿三只大肥鱼下四人方格棋，边对局边看 AI 解释落点。">
+  <meta name="theme-color" content="#101a17">
+  <title>方格战线 · 四人对局</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.mjs"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="top-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div><strong>方格战线</strong><span>GRID FRONTIER</span></div>
+      </div>
+      <div class="top-actions">
+        <button class="button subtle" id="rules-button"><span aria-hidden="true">⊙</span> 玩法</button>
+        <button class="button outline" id="reset-button"><span aria-hidden="true">↻</span> 新对局</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <div class="page-heading">
+      <div>
+        <h1>四人对局</h1>
+        <p id="subtitle">从角落出发，沿着斜角扩张地盘。</p>
+        <a id="guest-link" href="/guest" hidden>分享访客入口 ↗</a>
+      </div>
+      <div class="game-modes">
+        <button type="button" class="mode" id="mode-button" aria-pressed="false" disabled>
+          <span class="status-dot"></span><span id="mode-label">连接对战服务</span><span class="mode-switch" aria-hidden="true"></span>
+        </button>
+        <span class="save-status" id="save-status" role="status">浏览器存档</span>
+        <span id="quota" role="status" hidden></span>
+        <button class="button outline" id="guest-settings" hidden>使用自己的 API</button>
+      </div>
+    </div>
+
+    <div class="arena">
+      <aside class="left-column" aria-label="对局信息">
+        <section class="panel feed-panel">
+          <h2>对局记录</h2>
+          <ol id="feed"></ol>
+        </section>
+      </aside>
+
+      <section class="board-column" aria-label="棋盘">
+        <div class="board-frame panel">
+          <div class="board-heading">
+            <div><span class="board-icon" aria-hidden="true">▦</span><h2>棋盘</h2></div>
+            <span class="board-size">20 × 20</span>
+          </div>
+          <div class="board-surround">
+            <div id="players" role="group" aria-label="四角席位"></div>
+            <div class="board-stage">
+              <div id="columns" class="columns" aria-hidden="true"></div>
+              <div id="rows" class="rows" aria-hidden="true"></div>
+              <div id="board" class="board" role="grid" aria-label="20 × 20 对战棋盘" aria-rowcount="20" aria-colcount="20"></div>
+            </div>
+          </div>
+          <div class="board-footer">
+            <span>每占一格得 1 分</span>
+            <span id="board-coord" aria-hidden="true">A1–T20</span>
+          </div>
+        </div>
+        <div id="turn-status" class="turn-status" role="status">
+          <span class="turn-dot" aria-hidden="true"></span>
+          <div><strong id="turn-title">轮到你落子</strong><p id="turn-detail">第一块必须盖住左上角 A1。</p></div>
+        </div>
+      </section>
+
+      <aside class="right-column" aria-label="你的方块与操作">
+        <section class="panel tray-panel">
+          <div class="tray-heading">
+            <div><h2>你的方块</h2><p>选择方块，再点棋盘落子</p></div>
+            <span class="piece-counter" id="piece-count" aria-label="剩余方块">21 / 21</span>
+          </div>
+          <div id="tray" class="tray" aria-label="可选方块"></div>
+          <div class="tray-actions">
+            <button class="button control" id="rotate-button"><span aria-hidden="true">↻</span> 旋转 <kbd>R</kbd></button>
+            <button class="button control" id="flip-button"><span aria-hidden="true">⇋</span> 镜像 <kbd>F</kbd></button>
+          </div>
+          <button class="button hint-button" id="hint-button"><span aria-hidden="true">✧</span> 推荐落点 <kbd>H</kbd></button>
+        </section>
+        <section class="panel rules-note">
+          <span class="rule-icon" aria-hidden="true">◩</span>
+          <div><h2>斜角相接</h2><p>同色方块至少有一处斜角相碰，且不能共边。</p></div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <dialog id="guest-dialog" aria-labelledby="guest-title">
+    <form id="guest-form" class="dialog-inner" autocomplete="off">
+      <div class="dialog-heading"><h2 id="guest-title">连接自己的 DeepSeek</h2><button type="button" id="guest-close" class="button subtle" aria-label="关闭">×</button></div>
+      <p>落子和点评由你的 DeepSeek 账户付费。密钥随每次请求经本站服务器转发至 DeepSeek，游戏不保存密钥，刷新后需重新输入。棋局只保存在此浏览器。</p>
+      <label for="guest-key">DeepSeek API Key</label>
+      <input id="guest-key" type="password" placeholder="sk-…" autocomplete="off" spellcheck="false" required maxlength="131">
+      <p id="key-error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" id="guest-clear" class="button outline">清除并用本地策略</button><button class="button primary">启用</button></div>
+    </form>
+  </dialog>
+  <dialog id="rules-dialog" aria-labelledby="rules-title">
+    <form method="dialog" class="dialog-inner">
+      <div class="dialog-heading"><h2 id="rules-title">玩法</h2><button class="button subtle" value="close" aria-label="关闭">×</button></div>
+      <ol class="rules-list">
+        <li><strong>占领起始角。</strong> 你执红色，从 A1 开始。红、黄、蓝、绿各有 21 块棋子，按顺时针每次放一块。</li>
+        <li><strong>沿斜角扩张。</strong> 选好方块后可以旋转或镜像。方块不能出界或重叠。自己的方块至少要有一处斜角相碰，且不能共边。</li>
+        <li><strong>争取更多格子。</strong> 每覆盖一格得 1 分。无处落子时自动退出后续回合。</li>
+        <li><strong>比较总分。</strong> 四人都停下后，总分最高者获胜。同分时，放下更多方块的一方优先。两项都相同则并列。</li>
+      </ol>
+      <p class="keyboard-help">键盘可以用方向键移动棋盘焦点，按 Enter 落子。也可以用 R 旋转、F 镜像、H 推荐。</p>
+      <button class="button primary" value="close">返回棋盘</button>
+    </form>
+  </dialog>
+
+  <dialog id="reset-dialog" aria-labelledby="reset-title">
+    <form method="dialog" class="dialog-inner">
+      <div class="dialog-heading"><h2 id="reset-title">开启新对局</h2><button class="button subtle" value="cancel" aria-label="关闭">×</button></div>
+      <p>当前棋局的进度会被清空。</p>
+      <div class="dialog-actions"><button class="button outline" value="cancel">继续当前对局</button><button class="button primary" value="reset">开启新对局</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="result-dialog" aria-labelledby="result-title">
+    <form method="dialog" class="dialog-inner">
+      <div class="dialog-heading"><h2 id="result-title">对局结束</h2><button class="button subtle" value="review" aria-label="关闭">×</button></div>
+      <p id="winner"></p>
+      <ol id="ranking"></ol>
+      <div class="dialog-actions"><button class="button outline" value="review">查看棋盘</button><button class="button primary" value="reset">再来一局</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
